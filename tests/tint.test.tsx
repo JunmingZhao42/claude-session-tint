@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
+import { paletteOf } from '../hooks/palette'
 import { leastRecent } from '../hooks/sessions'
 import { DEEP_ROW, LIGHT_ROW, sceneOf, TINT_NAMES } from '../hooks/tints'
 
@@ -13,7 +14,7 @@ const BAND = {
 
 /** Stands for the engine beneath the mod. Answers the scenes that were set, newest last, and a count of clears. */
 function engine(on: On, host: string | undefined, store: Record<string, unknown> = {}) {
-  const seen = { scenes: [] as string[], clears: 0, toasts: [] as string[], cards: [] as boolean[], isOpen: false, host, platform: 'macos', ran: [] as string[], picker: {} as object }
+  const seen = { scenes: [] as string[], clears: 0, toasts: [] as string[], cards: [] as boolean[], palettes: [] as unknown[], ground: undefined as unknown, isOpen: false, host, platform: 'macos', ran: [] as string[], picker: {} as object }
   mock.clock(on, { now: 1000 })
   mock.store(on, store)
   // Read at each ask, so a test can go on as another session of the same store.
@@ -37,12 +38,14 @@ function engine(on: On, host: string | undefined, store: Record<string, unknown>
   on('theme.set', (_, e) => {
     const backdrop = e.backdrop
     seen.cards.push(e.style !== undefined)
+    seen.palettes.push(e.colors)
     if (backdrop !== undefined && 'scene' in backdrop && backdrop.scene !== undefined) seen.scenes.push(backdrop.scene)
 
     return { value: { isDrawn: true, requestId: 'backdrop' } }
   })
-  on('ui.open', () => {
+  on('ui.open', (_, e) => {
     seen.isOpen = true
+    seen.ground = e.backgroundColor
 
     return { value: { isPlaced: true } }
   })
@@ -212,7 +215,7 @@ test('a click on the dot opens the panel, and another closes it', async ($, on) 
   }
   const shades = async () => JSON.stringify(await ui.findAll({ type: 'Box', in: 'dot' }))
 
-  // It shades under the pointer, more so while pressed, and clears when the pointer goes.
+  // It darkens under the pointer, and is itself again when the pointer goes.
   const atRest = await shades()
   await ui.pointer({ type: 'enter', x: 2, y: 1 })
   await ui.advance(50)
@@ -299,6 +302,22 @@ test('the system panel is offered on a Mac alone', async ($, on) => {
   const ui = await panel($, 'desktop')
   expect(await ui.find({ key: 'own' })).toBe(undefined)
   await ui.unmount()
+})
+
+test('the rest of the window takes the tint too', async ($, on) => {
+  const seen = engine(on, 'a', { sessions: { a: { tint: 'rose', at: 5 } } })
+  await $.session.start(START)
+  expect(seen.palettes).toEqual([paletteOf('rose')])
+  await $.command.run(typed(''))
+  expect(seen.ground).toBe('userMessageBackground')
+})
+
+test('any colour gives a palette the app will paint, in both modes', () => {
+  for (const tint of [...TINT_NAMES, '#ff0000', '#ffcc00', '#00ff00', '#0000ff', '#000000', '#ffffff'] as const) {
+    const inputs = paletteOf(tint)?.inputs
+    expect(Object.keys(inputs?.light ?? {}).length > 90).toBe(true)
+    expect(Object.keys(inputs?.dark ?? {}).length > 90).toBe(true)
+  }
 })
 
 test('any colour gives a readable background', () => {

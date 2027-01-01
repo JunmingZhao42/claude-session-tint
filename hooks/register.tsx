@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeStyle } from 'claude-code'
 
 import type { Look } from '../types'
+import { paletteOf } from './palette'
 import { keep, leastRecent } from './sessions'
 import type { Entry } from './sessions'
 import { BLOCK, blockOf, DEEP_ROW, dotOf, EMPTY_BLOCK, hexOf, isHex, isTint, LIGHT_ROW, sceneOf, SWITCH, switchOf, TINT_NAMES, titleOf } from './tints'
@@ -13,6 +14,9 @@ const sceneNameOf = (tint: Tint) => `${SCENE}${tint.replace('#', '')}`
 const tintOfScene = (scene: string): Tint | undefined =>
   [scene.slice(SCENE.length), `#${scene.slice(SCENE.length)}`].find(isTint)
 const PANEL = 'session-look'
+// The app's card colour, by the one name a pane takes for it: it follows the tint and the window's mode. Without it the
+// app paints a side panel in the background of the person's code theme.
+const PANEL_GROUND = 'userMessageBackground'
 // Opacity 0: on desktop it is a veil over the chat column alone, which fades out towards the window's edges and so reads as
 // a vignette over any colour. The title bar, the sidebar and the message box are frosted by shares of the app's own.
 const GLASS = { blur: 28, opacity: 0 }
@@ -47,7 +51,12 @@ async function show($: EngineInterface, { tint, name, cards = false, own }: Omit
 
   if (tint === null) return undefined
 
-  const set = await $.theme.set({ backdrop: { scene: sceneNameOf(tint), glass: GLASS }, ...(cards && { style: CARDS }) })
+  const colors = paletteOf(tint)
+  const set = await $.theme.set({
+    backdrop: { scene: sceneNameOf(tint), glass: GLASS },
+    ...(colors !== undefined && { colors }),
+    ...(cards && { style: CARDS }),
+  })
 
   return set.isDrawn ? undefined : set.reason
 }
@@ -88,7 +97,7 @@ async function setName($: EngineInterface, text: string): Promise<void> {
 
 /** Opens the panel. Answers why it is not on screen, if it is not. */
 async function openPanel($: EngineInterface): Promise<string | undefined> {
-  const opened = await $.ui.open({ id: PANEL, title: 'Session look' })
+  const opened = await $.ui.open({ id: PANEL, title: 'Session look', backgroundColor: PANEL_GROUND })
 
   return opened.isPlaced ? undefined : opened.reason
 }

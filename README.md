@@ -2,6 +2,8 @@
 
 Gives each Claude desktop session its own background colour, so you can tell them apart.
 
+![The window in six session colours, light and dark](docs/preview.webp)
+
 ![A session tinted rose, with the panel open beside it](docs/screenshot.webp)
 
 Click the dot next to the message box to change the colour, add a label or turn on glass cards. `/tint` opens the same panel.

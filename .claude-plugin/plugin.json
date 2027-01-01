@@ -1,6 +1,6 @@
 {
   "name": "session-tint",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Gives each Claude desktop session its own soft background colour, so you can tell sessions apart at a glance. Pick a preset or your own colour from a small panel.",
   "author": {
     "name": "Junming Zhao"

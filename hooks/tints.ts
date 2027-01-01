@@ -52,7 +52,7 @@ export const hexOf = (channels: readonly number[]): Hex =>
   `#${channels.map(value => Math.round(value).toString(16).padStart(2, '0')).join('')}`
 
 /** `amount` of `hex` over `ground`, both six-digit hex. */
-function mix(hex: string, ground: string, amount: number): Hex {
+export function mix(hex: string, ground: string, amount: number): Hex {
   const under = channelsOf(ground)
 
   return hexOf(channelsOf(hex).map((value, at) => value * amount + (under[at] ?? 0) * (1 - amount)))
@@ -86,13 +86,13 @@ function contrast(one: string, other: string): number {
 const SATURATION = 0.62
 
 // A window's ground, the app's muted text on it, and the contrast that text keeps: chat can sit straight on the tint.
-const WINDOWS = {
+export const WINDOWS = {
   light: { ground: '#ffffff', muted: '#6b6b6b', least: 3.6 },
   dark: { ground: '#101114', muted: '#9a9a9a', least: 3.9 },
 } as const
 
 /** How much of a hue to mix into a window: as much as its muted text stays readable on, so any colour can be picked. */
-function depthIn(hue: string, { ground, muted, least }: (typeof WINDOWS)[keyof typeof WINDOWS]): number {
+export function depthIn(hue: string, { ground, muted, least }: (typeof WINDOWS)[keyof typeof WINDOWS]): number {
   let depth = 0.5
 
   while (depth > 0.1 && contrast(mix(hue, ground, depth), muted) < least) {
@@ -102,13 +102,19 @@ function depthIn(hue: string, { ground, muted, least }: (typeof WINDOWS)[keyof t
   return depth
 }
 
+/** A tint as the window takes it: some saturation gone. */
+export function softHueOf(tint: Tint): Hex {
+  const hue = dotOf(tint)
+
+  return mix(hue, greyOf(hue), SATURATION)
+}
+
 /**
  * The still scene behind the window: one slow fade of the tint from corner to corner, with no shapes to read as patches.
  * It follows the window's light or dark mode. Its id has a hyphen: the desktop app may drop one that has none.
  */
 export function sceneOf(tint: Tint): string {
-  const full = dotOf(tint)
-  const hue = mix(full, greyOf(full), SATURATION)
+  const hue = softHueOf(tint)
   const stops = ({ ground }: { ground: string }, from: number, to: number) =>
     `.t-from{stop-color:${mix(hue, ground, from)}}.t-to{stop-color:${mix(hue, ground, to)}}`
   const light = depthIn(hue, WINDOWS.light)

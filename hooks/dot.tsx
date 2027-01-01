@@ -1,22 +1,27 @@
 import type { ClientModule } from 'claude-code'
 
-// The region the hooks module gives the button, in cells of some 8 by 16 points.
+// The region the hooks module gives the dot, in cells of some 8 by 16 points.
 const COLUMNS = 4
 const ROWS = 3
-// As large as the app's own buttons beside it, some 28 points, and a dot of half that.
-const BUTTON = { width: 3.6, height: 1.75 }
+// What takes a click is as large as the app's own buttons beside it, some 28 points, round a dot of half that.
+const TARGET = { width: 3.6, height: 1.75 }
 const DOT = { width: 1.8, height: 0.875 }
+// The app lets the pointer through anything unpainted: a fill too faint to see makes the whole target clickable.
+const UNSEEN = 'rgba(128, 128, 128, 0.01)'
+const NO_COLOUR = '#8a8a8a'
 
-// The app lets the pointer through anything unpainted, so at rest the button has a fill too faint to see.
-const SHADE = { rest: 'rgba(128, 128, 128, 0.01)', over: 'rgba(128, 128, 128, 0.2)', down: 'rgba(128, 128, 128, 0.34)' }
-const CLEAR = 'rgba(0, 0, 0, 0)'
+/** How much of its light the dot keeps: it darkens a little under the pointer, and more while pressed. */
+const LIGHT = { rest: 1, over: 0.86, down: 0.74 }
 
-/** The button beside the message box: a dot in the session's colour, or a ring when it has none. A click asks for the panel. */
-const Dot: ClientModule<{ color: string | null }, { shade: keyof typeof SHADE }> = ({ color }, surface) => {
+const darken = (hex: string, light: number): string =>
+  `#${[1, 3, 5].map(at => Math.round(parseInt(hex.slice(at, at + 2), 16) * light).toString(16).padStart(2, '0')).join('')}`
+
+/** The dot beside the message box: the session's colour, or a ring when it has none. A click asks for the panel. */
+const Dot: ClientModule<{ color: string | null }, { press: keyof typeof LIGHT }> = ({ color }, surface) => {
   const { Box } = surface.elements
-  const shade = surface.state?.shade ?? 'rest'
+  const ink = darken(color ?? NO_COLOUR, LIGHT[surface.state?.press ?? 'rest'])
   // Set each time and not only on a change: a press and its release can both come before the next drawing.
-  const become = (next: keyof typeof SHADE) => surface.setState({ shade: next })
+  const become = (press: keyof typeof LIGHT) => surface.setState({ press })
 
   surface.onPointer(event => {
     const isInside = event.x >= 0 && event.y >= 0 && event.x < COLUMNS && event.y < ROWS
@@ -34,8 +39,8 @@ const Dot: ClientModule<{ color: string | null }, { shade: keyof typeof SHADE }>
 
   return (
     <Box width={COLUMNS} height={ROWS} alignItems="center" justifyContent="center">
-      <Box {...BUTTON} alignItems="center" justifyContent="center" padding={0} borderStyle="round" borderColor={CLEAR} backgroundColor={SHADE[shade]}>
-        <Box {...DOT} padding={0} borderStyle="round" borderColor={color ?? '#8a8a8a'} {...(color !== null && { backgroundColor: color })} />
+      <Box {...TARGET} alignItems="center" justifyContent="center" backgroundColor={UNSEEN}>
+        <Box {...DOT} padding={0} borderStyle="round" borderColor={ink} {...(color !== null && { backgroundColor: ink })} />
       </Box>
     </Box>
   )
