@@ -146,13 +146,13 @@ test('the command sets a colour, names the session and turns off', async ($, on)
   await ui.unmount()
 })
 
-const panel = ($: any, surface: string) =>
+const panel = ($: any, surface: string, bodyColumns = 40) =>
   $.ui.mount({
     plugin: 'session-tint',
     component: 'Pane',
     requestId: 'session-look',
     surface,
-    props: { title: 'Session look', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    props: { title: 'Session look', isFocused: false, bodyColumns, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   }) as Promise<any>
 
 test('the panel sets the colour and the label', async ($, on) => {
@@ -187,18 +187,44 @@ test('the panel sets the colour and the label', async ($, on) => {
   expect((await $.command.run(typed('plaid'))).text).toMatch('no colour called "plaid"')
 })
 
+test('the panel offers the same at every width', async ($, on) => {
+  engine(on, 'a')
+  await $.session.start(START)
+
+  for (const width of [24, 35, 36, 53, 54, 90]) {
+    const ui = await panel($, 'desktop', width)
+    for (const key of [...TINT_NAMES.map(tint => `pick-${tint}`), 'own', 'cards', 'name']) {
+      expect(await ui.find({ key })).toBeDefined()
+    }
+    await ui.unmount()
+  }
+})
+
 test('a click on the dot opens the panel, and another closes it', async ($, on) => {
   const seen = engine(on, 'a')
   await $.session.start(START)
   const props = { maxColumns: 12, floatRows: 0, floatColumns: 0, isWorking: false, view: {} }
   const ui = (await $.ui.mount({ plugin: 'session-tint', component: 'BesidePrompt', surface: 'desktop', requestId: 'site:beside-prompt', props } as never)) as any
-  const click = async (x = 1) => {
-    await ui.pointer({ type: 'down', x: 1, y: 0, button: 'left' })
-    await ui.pointer({ type: 'up', x, y: 0, button: 'left' })
+  const click = async (x = 2) => {
+    await ui.pointer({ type: 'down', x: 2, y: 1, button: 'left' })
+    await ui.pointer({ type: 'up', x, y: 1, button: 'left' })
     await ui.advance(50)
   }
+  const shades = async () => JSON.stringify(await ui.findAll({ type: 'Box', in: 'dot' }))
 
+  // It shades under the pointer, more so while pressed, and clears when the pointer goes.
+  const atRest = await shades()
+  await ui.pointer({ type: 'enter', x: 2, y: 1 })
+  await ui.advance(50)
+  const under = await shades()
+  expect(under === atRest).toBe(false)
+  await ui.pointer({ type: 'leave', x: 2, y: 1 })
+  await ui.advance(50)
+  expect(await shades()).toBe(atRest)
+
+  await ui.pointer({ type: 'enter', x: 2, y: 1 })
   await click()
+  expect(await shades()).toBe(under)
   expect(seen.isOpen).toBe(true)
   await click(9)
   expect(seen.isOpen).toBe(true)

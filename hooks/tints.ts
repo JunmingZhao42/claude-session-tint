@@ -126,8 +126,9 @@ export function sceneOf(tint: Tint): string {
 const svg = (width: number, height: number, body: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`
 
-/** The panel's block for a tint: flat, with a tick on the session's own. The room at its right and foot is the gap to the next. */
-export const BLOCK = { width: 62, height: 44 }
+/** The panel's block for a tint: flat, with a tick on the session's own. It fills its button to the
+ *  edge: the app shades a button under the pointer, which would show round anything smaller. */
+export const BLOCK = { width: 56, height: 38 }
 
 export function blockOf(tint: Tint, isChosen: boolean): string {
   const hue = dotOf(tint)

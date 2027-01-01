@@ -226,18 +226,18 @@ export const register: Register = on => {
 
   // The dot is there with no colour too, or there would be no way back to one but the command.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    if (e.surface !== 'desktop' || e.props.maxColumns < 3) {
+    if (e.surface !== 'desktop' || e.props.maxColumns < 4) {
       return next(e)
     }
 
     const { tint } = await read($, look)
     const { Box, Client } = $.ui.resolve(e)
 
-    // The app stands the cell on the foot of the line under the message box. Three rows up from there is level with the
-    // send button, and stays so as the message box grows, since both are measured from the foot.
+    // The app stands the cell on the foot of the line under the message box. The middle of the button, three and a half
+    // rows up from there, is level with the send button, and stays so as the message box grows: both go by the foot.
     return (
-      <Box width={3} height={4} flexDirection="column">
-        <Client key="dot" module="./dot.tsx" props={{ color: isTint(tint) ? dotOf(tint) : null }} width={3} height={1} />
+      <Box width={4} height={5} flexDirection="column">
+        <Client key="dot" module="./dot.tsx" props={{ color: isTint(tint) ? dotOf(tint) : null }} width={4} height={3} />
       </Box>
     )
   })
@@ -276,17 +276,24 @@ export const register: Register = on => {
       </Button>
     )
 
-    // A form: names down the left, each control beside its own.
-    const row = (title: string, control: ReturnType<typeof choice>, alignItems: 'center' | 'flex-start' = 'center') => (
-      <Box gap="md" alignItems={alignItems}>
-        <Box width={11} flexShrink={0}>
+    // A form: names down the left, each control beside its own, or under it where the panel has no room for both.
+    const isNarrow = e.props.bodyColumns < 36
+    const row = (title: string, control: ReturnType<typeof choice>, alignItems: 'center' | 'flex-start' = 'center') =>
+      isNarrow ? (
+        <Box flexDirection="column" gap="xs" alignItems="flex-start">
           <Text dimColor>{title}</Text>
+          {control}
         </Box>
-        {control}
-      </Box>
-    )
-    // Light over deep, in rows of six, which with the names beside them take some 52 cells. A narrower panel halves them.
-    const halves = e.props.bodyColumns >= 52 ? [[0, 6]] : [[0, 3], [3, 6]]
+      ) : (
+        <Box gap="md" alignItems={alignItems}>
+          <Box width={11} flexShrink={0}>
+            <Text dimColor>{title}</Text>
+          </Box>
+          {control}
+        </Box>
+      )
+    // Light over deep, in rows of six, which with the names beside them take some 54 cells. A narrower panel halves them.
+    const halves = e.props.bodyColumns >= 54 ? [[0, 6]] : [[0, 3], [3, 6]]
     const lines = halves.flatMap(([from, to]) => [LIGHT_ROW.slice(from, to), DEEP_ROW.slice(from, to)])
     const isMac = (await $.session.info()).platform === 'macos'
 
@@ -323,9 +330,9 @@ export const register: Register = on => {
         {row(
           'Colour',
           <Box flexDirection="column" gap="xs">
-            <Box flexDirection="column">
+            <Box flexDirection="column" gap="xs">
               {lines.map((line, at) => (
-                <Box gap={0}>
+                <Box gap="xs">
                   {line.map(choice)}
                   {at === lines.length - 1 ? ownBlock : []}
                 </Box>
