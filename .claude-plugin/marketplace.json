@@ -1,0 +1,13 @@
+{
+  "name": "session-tint",
+  "description": "A Claude Code mod that gives each desktop session its own soft background colour.",
+  "owner": {
+    "name": "Junming Zhao"
+  },
+  "plugins": [
+    {
+      "name": "session-tint",
+      "source": "./"
+    }
+  ]
+}
