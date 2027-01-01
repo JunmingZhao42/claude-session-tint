@@ -13,10 +13,10 @@ Click the dot next to the message box to change the colour, add a label or turn 
 ## Install
 
 ```bash
-claude plugin install session-tint --marketplace JunmingZhao42/session-tint
+claude plugin install session-tint --marketplace JunmingZhao42/claude-session-tint
 ```
 
-Or in the desktop app: **+ → Plugins → Add marketplace**, then enter `JunmingZhao42/session-tint`.
+Or in the desktop app: **+ → Plugins → Add marketplace**, then enter `JunmingZhao42/claude-session-tint`.
 
 Type `/reload-plugins` in sessions that are already open.
 
