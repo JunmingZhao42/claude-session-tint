@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeStyle } from 'claude-code'
 
 import type { Look } from '../types'
-import { paletteOf } from './palette'
+import { paletteOf, withCards } from './palette'
 import { keep, leastRecent } from './sessions'
 import type { Entry } from './sessions'
 import { BLOCK, blockOf, DEEP_ROW, dotOf, EMPTY_BLOCK, hexOf, isHex, isTint, LIGHT_ROW, sceneOf, SWITCH, switchOf, TINT_NAMES, titleOf } from './tints'
@@ -17,21 +17,23 @@ const PANEL = 'session-look'
 // Opacity 0: on desktop it is a veil over the chat column alone, which fades out towards the window's edges and so reads as
 // a vignette over any colour. The title bar, the sidebar and the message box are frosted by shares of the app's own.
 const GLASS = { blur: 28, opacity: 0 }
-// See-through cards behind replies and tool rows. The app drops a card whose words could be unreadable over some backdrop:
-// white glass under 40% in a light window, and white glass at any strength in a dark one, which then shows the plain tint.
-const SHEET = 'rgba(255, 255, 255, 0.42)'
+// Cards behind replies and tool rows. They are solid, in the colour that glass over this background would have: the app
+// drops a see-through card whose words could be unreadable over some backdrop, which in a dark window is any white glass.
+// The name stands for one colour in each mode, which the palette gives.
+const SHEET = 'bg-assistant-message'
 const CARDS: ThemeStyle = {
   // Glass reads from light, not from an outline: a sheen from the top, a hairline that barely shows, a wide faint shadow.
   AssistantMessage: {
+    color: 'text-primary',
     backgroundColor: SHEET,
-    fill: { gradient: { angle: 170, stops: ['rgba(255, 255, 255, 0.22)', 'rgba(255, 255, 255, 0)'] } },
-    borderColor: 'rgba(255, 255, 255, 0.28)',
+    fill: { gradient: { angle: 170, stops: ['rgba(255, 255, 255, 0.05)', 'rgba(255, 255, 255, 0)'] } },
+    borderColor: 'rgba(255, 255, 255, 0.07)',
     radius: 18,
     paddingX: 18,
     paddingY: 14,
     shadow: { y: 4, blur: 24, color: 'rgba(20, 30, 45, 0.05)' },
   },
-  ToolUse: { backgroundColor: SHEET, radius: 10 },
+  ToolUse: { color: 'text-primary', backgroundColor: SHEET, radius: 10 },
 }
 
 const NONE: Look = { tint: null }
@@ -51,7 +53,7 @@ async function show($: EngineInterface, { tint, name, cards = false, own }: Omit
   const colors = paletteOf(tint)
   const set = await $.theme.set({
     backdrop: { scene: sceneNameOf(tint), glass: GLASS },
-    ...(colors !== undefined && { colors }),
+    ...(colors !== undefined && { colors: cards ? withCards(colors, tint) : colors }),
     ...(cards && { style: CARDS }),
   })
 

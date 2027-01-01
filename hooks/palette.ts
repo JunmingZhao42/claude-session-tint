@@ -1,7 +1,7 @@
 import type { ThemeColors } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { depthIn, mix, softHueOf, WINDOWS } from './tints'
+import { cardOf, depthIn, mix, softHueOf, WINDOWS } from './tints'
 import type { Tint } from './tints'
 
 /**
@@ -43,6 +43,19 @@ export function paletteOf(tint: Tint): ThemeColors | undefined {
   made = { tint, colors }
 
   return colors
+}
+
+/** A palette that also holds the glass cards' colour in each mode, which a style alone cannot tell apart. */
+export function withCards({ inputs, ...colors }: ThemeColors, tint: Tint): ThemeColors {
+  const card = cardOf(tint)
+
+  return {
+    ...colors,
+    inputs: {
+      light: { ...inputs.light, 'bg-assistant-message': card.light },
+      dark: { ...inputs.dark, 'bg-assistant-message': card.dark },
+    },
+  }
 }
 
 function anchors([page = '', card = '', raised = '']: readonly string[], text: string) {

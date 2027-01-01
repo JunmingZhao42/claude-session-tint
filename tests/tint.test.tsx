@@ -1,9 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
-import type { On } from 'claude-code'
+import type { On, ThemeColors } from 'claude-code'
 
 import { paletteOf } from '../hooks/palette'
 import { leastRecent } from '../hooks/sessions'
-import { DEEP_ROW, LIGHT_ROW, sceneOf, TINT_NAMES } from '../hooks/tints'
+import { cardOf, contrast, DEEP_ROW, LIGHT_ROW, sceneOf, TINT_NAMES } from '../hooks/tints'
 
 const BAND = {
   plugin: 'session-tint',
@@ -14,7 +14,7 @@ const BAND = {
 
 /** Stands for the engine beneath the mod. Answers the scenes that were set, newest last, and a count of clears. */
 function engine(on: On, host: string | undefined, store: Record<string, unknown> = {}) {
-  const seen = { scenes: [] as string[], clears: 0, toasts: [] as string[], cards: [] as boolean[], palettes: [] as unknown[], isOpen: false, host, platform: 'macos', ran: [] as string[], picker: {} as object }
+  const seen = { scenes: [] as string[], clears: 0, toasts: [] as string[], cards: [] as boolean[], palettes: [] as (ThemeColors | undefined)[], isOpen: false, host, platform: 'macos', ran: [] as string[], picker: {} as object }
   mock.clock(on, { now: 1000 })
   mock.store(on, store)
   // Read at each ask, so a test can go on as another session of the same store.
@@ -355,6 +355,27 @@ test('the cards belong to one session, and last through a pick, a label and a re
   expect(seen.cards.at(-1)).toBe(false)
   expect((await $.command.run(typed('cards on'))).text).toBe('Glass cards are on for this session.')
   expect(seen.toasts).toEqual([])
+})
+
+test('the cards have a colour of their own in each mode, and replies none without them', async ($, on) => {
+  const seen = engine(on, 'a', { sessions: { a: { tint: 'rose', at: 5 } } })
+  const given = () => (['light', 'dark'] as const).map(mode => seen.palettes.at(-1)?.inputs[mode]?.['bg-assistant-message'])
+  await $.session.start(START)
+  expect(given()).toEqual([undefined, undefined])
+
+  await $.command.run(typed('cards on'))
+  expect(given()).toEqual([cardOf('rose').light, cardOf('rose').dark])
+
+  await $.command.run(typed('cards off'))
+  expect(given()).toEqual([undefined, undefined])
+})
+
+test('words are easy to read on the cards, in any colour and both modes', () => {
+  for (const tint of [...TINT_NAMES, '#ff0000', '#ffff00', '#00ff00', '#0000ff', '#000000', '#ffffff'] as const) {
+    const { light, dark } = cardOf(tint)
+    expect(contrast(light, '#0b0b0b') > 7).toBe(true)
+    expect(contrast(dark, '#efefef') > 7).toBe(true)
+  }
 })
 
 test('a session with no colour stays plain when the cards change', async ($, on) => {

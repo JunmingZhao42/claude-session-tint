@@ -67,7 +67,7 @@ function greyOf(hex: string): Hex {
 }
 
 /** WCAG contrast between two colours. */
-function contrast(one: string, other: string): number {
+export function contrast(one: string, other: string): number {
   const light = (hex: string) => {
     const [red = 0, green = 0, blue = 0] = channelsOf(hex).map(value => {
       const part = value / 255
@@ -127,6 +127,18 @@ export function sceneOf(tint: Tint): string {
     '<stop class="t-from" offset="0"/><stop class="t-to" offset="1"/></linearGradient></defs>' +
     '<rect width="1600" height="1000" fill="url(#t-fade)"/></svg>'
   )
+}
+
+/** How much white a glass card adds to the background: less in the dark, where a little light goes far. */
+const FROST = { light: 0.5, dark: 0.1 } as const
+
+/** A glass card's colour in each mode: the middle of the scene's fade, seen through a sheet of white. */
+export function cardOf(tint: Tint): { light: Hex; dark: Hex } {
+  const hue = softHueOf(tint)
+  const light = mix(hue, WINDOWS.light.ground, depthIn(hue, WINDOWS.light) * 1.05)
+  const dark = mix(hue, WINDOWS.dark.ground, depthIn(hue, WINDOWS.dark) * 0.9)
+
+  return { light: mix('#ffffff', light, FROST.light), dark: mix('#ffffff', dark, FROST.dark) }
 }
 
 const svg = (width: number, height: number, body: string): string =>
