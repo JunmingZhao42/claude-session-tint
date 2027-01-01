@@ -14,9 +14,6 @@ const sceneNameOf = (tint: Tint) => `${SCENE}${tint.replace('#', '')}`
 const tintOfScene = (scene: string): Tint | undefined =>
   [scene.slice(SCENE.length), `#${scene.slice(SCENE.length)}`].find(isTint)
 const PANEL = 'session-look'
-// The app's card colour, by the one name a pane takes for it: it follows the tint and the window's mode. Without it the
-// app paints a side panel in the background of the person's code theme.
-const PANEL_GROUND = 'userMessageBackground'
 // Opacity 0: on desktop it is a veil over the chat column alone, which fades out towards the window's edges and so reads as
 // a vignette over any colour. The title bar, the sidebar and the message box are frosted by shares of the app's own.
 const GLASS = { blur: 28, opacity: 0 }
@@ -97,7 +94,7 @@ async function setName($: EngineInterface, text: string): Promise<void> {
 
 /** Opens the panel. Answers why it is not on screen, if it is not. */
 async function openPanel($: EngineInterface): Promise<string | undefined> {
-  const opened = await $.ui.open({ id: PANEL, title: 'Session look', backgroundColor: PANEL_GROUND })
+  const opened = await $.ui.open({ id: PANEL, title: 'Session look' })
 
   return opened.isPlaced ? undefined : opened.reason
 }

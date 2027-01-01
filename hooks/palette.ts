@@ -33,6 +33,8 @@ export function paletteOf(tint: Tint): ThemeColors | undefined {
       label: 'Session tint',
       light: { gray: { anchors: anchors(light, '#0b0b0b') } },
       dark: { gray: { anchors: anchors(dark, '#efefef') } },
+      // The app paints its side panels in the background of the code theme, and only Claude's own leave that to the palette.
+      codeTheme: { light: 'claude-light', dark: 'claude-dark' },
     })
 
     if (!problems.some(problem => problem.startsWith("Desktop won't paint"))) colors = theme

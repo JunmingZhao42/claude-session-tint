@@ -14,7 +14,7 @@ const BAND = {
 
 /** Stands for the engine beneath the mod. Answers the scenes that were set, newest last, and a count of clears. */
 function engine(on: On, host: string | undefined, store: Record<string, unknown> = {}) {
-  const seen = { scenes: [] as string[], clears: 0, toasts: [] as string[], cards: [] as boolean[], palettes: [] as unknown[], ground: undefined as unknown, isOpen: false, host, platform: 'macos', ran: [] as string[], picker: {} as object }
+  const seen = { scenes: [] as string[], clears: 0, toasts: [] as string[], cards: [] as boolean[], palettes: [] as unknown[], isOpen: false, host, platform: 'macos', ran: [] as string[], picker: {} as object }
   mock.clock(on, { now: 1000 })
   mock.store(on, store)
   // Read at each ask, so a test can go on as another session of the same store.
@@ -43,9 +43,8 @@ function engine(on: On, host: string | undefined, store: Record<string, unknown>
 
     return { value: { isDrawn: true, requestId: 'backdrop' } }
   })
-  on('ui.open', (_, e) => {
+  on('ui.open', () => {
     seen.isOpen = true
-    seen.ground = e.backgroundColor
 
     return { value: { isPlaced: true } }
   })
@@ -308,8 +307,8 @@ test('the rest of the window takes the tint too', async ($, on) => {
   const seen = engine(on, 'a', { sessions: { a: { tint: 'rose', at: 5 } } })
   await $.session.start(START)
   expect(seen.palettes).toEqual([paletteOf('rose')])
-  await $.command.run(typed(''))
-  expect(seen.ground).toBe('userMessageBackground')
+  // The side panels follow the palette under these code themes alone.
+  expect(paletteOf('rose')?.codeTheme).toEqual({ light: 'claude-light', dark: 'claude-dark' })
 })
 
 test('any colour gives a palette the app will paint, in both modes', () => {
