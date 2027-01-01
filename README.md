@@ -8,6 +8,8 @@ Gives each Claude desktop session its own background colour, so you can tell the
 
 Click the dot next to the message box to change the colour, add a label or turn on glass cards. `/tint` opens the same panel.
 
+![Glass cards behind the replies, in a blue session](docs/glass-cards.webp)
+
 ## Install
 
 ```bash
